@@ -1,0 +1,395 @@
+NeuralRetail — Product Requirements Document (PRD)
+Version: 1.0
+Product: NeuralRetail
+Category: Universal Business Analytics SaaS
+Status: Draft — Awaiting Approval
+
+1. Product Overview
+NeuralRetail is an AI-powered, multi-tenant Business Analytics SaaS platform that enables businesses to upload their own datasets and convert raw business information into meaningful insights, interactive dashboards, predictions and downloadable reports.
+The platform will support multiple business domains without requiring users to manually build dashboards or write SQL/Python queries.
+1.1 Product Vision
+To make advanced business intelligence accessible to every business, regardless of its size, technical expertise or industry.
+1.2 Mission
+Simplify business data analysis.
+Automate data preparation and visualization.
+Generate actionable business insights.
+Help businesses understand historical performance.
+Support data-driven planning and decision-making.
+1.3 Core Value Proposition
+Upload your data → Understand your business → Discover insights → Make better decisions.
+
+2. Problem Statement
+Businesses often have data stored across spreadsheets, sales records, inventory files and operational documents.
+However, they face several challenges:
+Data is scattered across multiple files.
+Manual analysis consumes time.
+Business owners lack technical analytics skills.
+Identifying customer and product performance is difficult.
+Forecasting future demand is challenging.
+Existing BI tools often require technical configuration.
+Businesses struggle to convert raw data into actionable decisions.
+NeuralRetail aims to solve these problems through automated data intelligence.
+
+3. Target Audience
+Primary users
+Small and medium-sized business owners.
+Retail store owners.
+Wholesale distributors.
+E-commerce sellers.
+Restaurant owners.
+Inventory and operations managers.
+Business analysts.
+Supported industries
+Industry
+Potential analytics
+Retail
+Sales, products, customers, inventory
+Wholesale
+Orders, distributors, revenue, supply
+E-commerce
+Orders, conversion, products, customers
+Restaurants
+Orders, menu performance, revenue
+Distribution
+Delivery, inventory, regional performance
+Other businesses
+Analytics based on available data fields
+
+The platform must not assume every business has the same data structure.
+
+4. User Roles
+4.1 Guest
+Explore product landing page.
+View product information.
+Register or log in.
+4.2 Workspace Owner
+Create a business workspace.
+Upload and manage datasets.
+Access analytics and AI insights.
+Generate reports.
+Manage workspace settings.
+Invite team members in a future release.
+4.3 Workspace Member
+Access authorized workspace data.
+View dashboards.
+Analyze datasets according to assigned permissions.
+4.4 Platform Administrator
+Monitor platform activity.
+Manage users and workspaces.
+Monitor processing jobs.
+Manage system configuration.
+Investigate operational issues.
+
+5. Core Product Modules
+Module 1 — Authentication & Workspace Management
+Features:
+User registration.
+Email/password login.
+Password recovery.
+Secure authentication.
+Workspace creation.
+Business profile.
+Workspace-specific datasets.
+User permissions.
+Module 2 — Data Upload & Management
+Supported initial formats:
+CSV
+XLSX
+XLS
+DOCX
+Features:
+Drag-and-drop upload.
+Multiple file upload.
+File validation.
+File size and format validation.
+Dataset preview.
+Dataset history.
+Dataset deletion.
+Processing status.
+Secure file storage.
+DOCX support will extract structured tables and recognizable business information. Ordinary narrative text will not automatically be treated as tabular data.
+Module 3 — Intelligent Data Processing
+Features:
+Automatic column detection.
+Data type identification.
+Missing value detection.
+Duplicate detection.
+Date and currency normalization.
+Invalid record detection.
+Data quality score.
+Data cleaning suggestions.
+Column mapping.
+User-approved cleaning operations.
+Original uploaded files must remain preserved. Cleaning should create a processed version rather than silently modifying the original.
+Module 4 — Universal Analytics Engine
+The analytics engine will identify available data fields and enable relevant analyses.
+Potential analytical categories:
+Revenue analytics.
+Sales analytics.
+Order analytics.
+Customer analytics.
+Product analytics.
+Inventory analytics.
+Geographic analytics.
+Profit and expense analytics.
+Metrics must only be calculated when the required fields and definitions are available.
+Module 5 — Interactive Dashboard
+Features:
+Business overview.
+KPI cards.
+Revenue and sales charts.
+Trend analysis.
+Product performance.
+Customer performance.
+Date filters.
+Category filters.
+Dataset filters.
+Interactive visualizations.
+Dashboards must be generated from actual uploaded data rather than static demo values.
+Module 6 — Customer Intelligence
+Features:
+Customer segmentation.
+RFM analysis.
+Customer purchase frequency.
+Customer lifetime value estimation, when supported.
+Repeat purchase analysis.
+High-value customer identification.
+Customer clustering.
+Module 7 — Product & Inventory Intelligence
+Features:
+Top-performing products.
+Low-performing products.
+Product category analysis.
+Stock analysis.
+Inventory movement.
+Stock alerts, when stock information exists.
+Demand analysis.
+Module 8 — AI Insights
+The AI engine should generate:
+Business performance summaries.
+Important trends.
+Unusual changes.
+Potential business risks.
+Growth opportunities.
+Actionable recommendations.
+AI insights must be grounded in computed analytics and available dataset information.
+The AI must clearly distinguish facts, estimates and recommendations. It must never fabricate metrics or claim certainty without supporting evidence.
+Module 9 — Predictive Analytics
+Potential features:
+Sales forecasting.
+Demand forecasting.
+Revenue trend prediction.
+Customer churn estimation.
+Inventory demand prediction.
+Predictions will only be enabled when the dataset has sufficient relevant historical information.
+Module 10 — Anomaly Detection
+Features:
+Unusual sales changes.
+Unexpected revenue fluctuations.
+Abnormal order patterns.
+Inventory anomalies.
+Outlier identification.
+Module 11 — Report Generation
+Supported exports:
+PDF reports.
+Excel reports.
+CSV exports.
+Reports should include:
+Selected reporting period.
+Key performance indicators.
+Charts.
+Important findings.
+AI-generated summaries.
+Data source information.
+Module 12 — Administration
+Features:
+User management.
+Workspace monitoring.
+Dataset processing monitoring.
+Error monitoring.
+Usage monitoring.
+Platform configuration.
+
+6. Primary User Journey
+User visits NeuralRetail.
+User creates an account.
+User creates a business workspace.
+User selects their business category.
+User uploads a CSV, Excel or Word file.
+System validates the file.
+System extracts and previews the data.
+Analytics engine identifies columns and data types.
+Data quality checks are performed.
+User reviews and confirms processing.
+System calculates supported business metrics.
+Dashboard is generated.
+AI engine produces insights.
+User explores charts and predictions.
+User exports a business report.
+
+7. Functional Requirements
+ID
+Requirement
+Priority
+FR-01
+Secure user authentication
+P0
+FR-02
+Workspace creation
+P0
+FR-03
+CSV and Excel upload
+P0
+FR-04
+DOCX upload and extraction
+P0
+FR-05
+Dataset preview
+P0
+FR-06
+Automatic data detection
+P0
+FR-07
+Data cleaning and validation
+P0
+FR-08
+Dynamic analytics engine
+P0
+FR-09
+Interactive dashboards
+P0
+FR-10
+AI-generated insights
+P1
+FR-11
+Customer segmentation
+P1
+FR-12
+Forecasting
+P1
+FR-13
+Anomaly detection
+P1
+FR-14
+Report exports
+P1
+FR-15
+Team collaboration
+P2
+FR-16
+Subscription management
+P2
+
+Priority definitions:
+P0: Essential MVP functionality.
+P1: Important product capabilities.
+P2: Future enhancements.
+
+8. Non-Functional Requirements
+Security
+Secure authentication.
+Workspace-level data isolation.
+Database Row Level Security.
+Secure file storage.
+Server-side file validation.
+Protection against unauthorized access.
+Sensitive credentials stored in environment variables.
+Performance
+Efficient processing of large datasets.
+Background processing for long-running jobs.
+Pagination for large records.
+Optimized database queries.
+Responsive dashboard rendering.
+Reliability
+Processing error handling.
+Retry mechanisms where appropriate.
+Dataset processing status tracking.
+Clear error messages.
+Preservation of original files.
+Scalability
+Modular backend architecture.
+Independent analytics modules.
+Background task processing.
+Extensible business-domain support.
+Usability
+Responsive design.
+Simple onboarding.
+Clear data previews.
+Understandable visualizations.
+Helpful empty and error states.
+
+9. Data Privacy & Isolation
+NeuralRetail will follow a multi-tenant architecture.
+Each workspace must have isolated:
+Datasets.
+Uploaded files.
+Analytics results.
+Reports.
+User permissions.
+A user must never be able to access another workspace's information without explicit authorization.
+Database access policies, storage permissions and backend authorization must all enforce isolation.
+
+10. MVP Scope
+The first usable release will include:
+Landing page.
+Authentication.
+Workspace creation.
+Business category selection.
+CSV, XLSX, XLS and DOCX uploads.
+Data preview and validation.
+Data cleaning.
+Universal analytics engine.
+Interactive dashboards.
+AI insights.
+Basic predictive analytics where data supports it.
+PDF, Excel and CSV reports.
+Workspace settings.
+Team collaboration, subscriptions and advanced administration can be expanded after the core product is stable.
+
+11. Success Metrics
+Product performance will be evaluated using:
+Successful user registrations.
+Workspace creation rate.
+Successful dataset processing rate.
+Time from upload to first dashboard.
+Dashboard engagement.
+Report generation frequency.
+AI insight usage.
+User retention.
+Processing error rate.
+Actual numerical targets will be established after the first working MVP and baseline testing.
+
+12. Out of Scope for Initial Release
+Direct integrations with every accounting or POS platform.
+Automatic bank account connectivity.
+Fully autonomous business decisions.
+Guaranteed prediction accuracy.
+Enterprise-level custom deployments.
+Native Android and iOS applications.
+These may be considered in future releases.
+
+13. Product Principles
+Data-driven, not hardcoded.
+Modular and scalable architecture.
+Security and privacy by design.
+Explainable analytics.
+No fabricated metrics.
+User-controlled data processing.
+Support different industries through configurable analytics.
+Build for real business users, not just portfolio demonstrations.
+
+14. Definition of MVP Success
+The MVP will be considered successful when a new user can:
+Register and create a workspace.
+Upload a supported business dataset.
+Preview and validate the data.
+Process it successfully.
+Receive relevant analytics.
+Explore a dynamic dashboard.
+Understand AI-generated insights.
+Export a report.
+Access their data securely without exposing another workspace's information.
+
+Document Status: Draft v1.0 — User Approved
+Next Document: Technical Requirements Document (TRD v1.0).
+

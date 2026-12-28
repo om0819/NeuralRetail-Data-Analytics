@@ -1,0 +1,914 @@
+NeuralRetail — Technical Requirements Document (TRD)
+Version: 1.0
+Product: NeuralRetail — Universal Business Analytics SaaS
+Document Status: Draft — Awaiting Approval
+Parent Document: PRD v1.0 — Approved
+
+1. Technical Overview
+1.1 Objective
+This document defines the technical architecture, technology stack, database requirements, APIs, processing pipeline, AI/ML architecture, security requirements and deployment strategy for NeuralRetail.
+The system must support multiple business categories through a configurable analytics engine instead of creating separate applications for every industry.
+1.2 Architecture Principles
+Modular and maintainable codebase.
+Multi-tenant architecture.
+API-first backend.
+Secure data processing.
+Reusable analytics modules.
+Asynchronous processing for large files.
+Explainable AI-generated insights.
+Scalable infrastructure.
+Minimal vendor lock-in.
+No hardcoded business datasets or dashboard metrics.
+
+2. Technology Stack
+2.1 Frontend
+Technology
+Purpose
+Next.js
+React-based frontend application
+TypeScript
+Type safety
+Tailwind CSS
+Styling
+shadcn/ui
+Reusable UI components
+Recharts
+Interactive charts
+TanStack Query
+API state management
+React Hook Form
+Forms
+Zod
+Client-side validation
+Lucide Icons
+Icon system
+
+Frontend responsibilities:
+Landing page.
+Authentication screens.
+User onboarding.
+Workspace management.
+Dataset upload interface.
+Data preview.
+Analytics dashboards.
+AI insights interface.
+Report management.
+User settings.
+2.2 Backend
+Technology
+Purpose
+Python
+Core backend language
+FastAPI
+REST API framework
+Pydantic
+Request and response validation
+SQLAlchemy
+Database ORM
+Alembic
+Database migrations
+Pandas
+Data processing
+NumPy
+Numerical operations
+DuckDB
+Analytical queries on processed datasets
+PyArrow
+Parquet processing
+OpenPyXL
+Excel processing
+python-docx
+Word document extraction
+
+Backend responsibilities:
+Authentication verification.
+Workspace authorization.
+Dataset management.
+File validation.
+Data processing.
+Analytics calculations.
+AI orchestration.
+Machine learning.
+Report generation.
+2.3 Database & Storage
+Primary database: Supabase PostgreSQL
+Technology
+Purpose
+Supabase PostgreSQL
+Relational database
+Supabase Auth
+Authentication
+Supabase Storage
+Private file storage
+PostgreSQL RLS
+Database-level access isolation
+
+Database responsibilities:
+User profiles.
+Business workspaces.
+Workspace membership.
+Dataset metadata.
+Processing jobs.
+Analytics configurations.
+Analytics results.
+AI insights.
+Reports.
+Audit records.
+Raw files and processed analytical files will be stored in private object storage. PostgreSQL will primarily store metadata and application records rather than unnecessarily storing every uploaded spreadsheet row.
+2.4 AI & Machine Learning
+Technology
+Purpose
+Scikit-learn
+Clustering and ML models
+XGBoost
+Advanced predictive models where suitable
+SHAP
+Model explainability
+Statistical forecasting
+Time-series predictions
+LLM provider integration
+Natural-language business insights
+
+AI provider integration must use an abstraction layer so that the underlying model provider can be changed without rewriting the analytics engine.
+
+3. High-Level System Architecture
+3.1 Architecture Diagram
+flowchart TD
+    U[Business User] --> FE[Next.js Frontend]
+
+    FE --> AUTH[Supabase Auth]
+    FE --> API[FastAPI Backend]
+
+    API --> DB[(Supabase PostgreSQL)]
+    API --> ST[(Private Supabase Storage)]
+
+    API --> JOB[Background Job Queue]
+    JOB --> WORKER[Processing Worker]
+
+    WORKER --> EXTRACT[File Extraction]
+    EXTRACT --> CLEAN[Data Cleaning]
+    CLEAN --> NORMAL[Normalized Dataset]
+
+    NORMAL --> ANALYTICS[Universal Analytics Engine]
+    ANALYTICS --> ML[AI and ML Engine]
+    ANALYTICS --> RESULTS[(Analytics Results)]
+
+    ML --> INSIGHTS[AI Insights]
+    RESULTS --> DASH[Dashboard API]
+    INSIGHTS --> DASH
+
+    DASH --> FE
+    FE --> REPORT[Report Generation]
+    REPORT --> ST
+3.2 Architectural Components
+A. Presentation Layer
+Next.js application responsible for user interaction and dashboard rendering.
+B. API Layer
+FastAPI handles business logic, authentication verification, authorization and communication between system components.
+C. Data Layer
+Supabase PostgreSQL and private storage manage structured application records and uploaded files.
+D. Processing Layer
+Python workers extract, validate, clean and transform uploaded datasets.
+E. Analytics Layer
+DuckDB, Pandas and NumPy calculate business metrics and analytical results.
+F. Intelligence Layer
+Machine learning and LLM integrations generate predictions, explanations and recommendations.
+G. Reporting Layer
+Generates downloadable PDF, Excel and CSV reports.
+
+4. Application Architecture
+4.1 Modular Monolith
+The backend will initially be a modular monolith.
+This means each major feature will have its own independent module, but all modules will run within one backend application.
+Proposed backend modules
+backend/
+│
+├── app/
+│   ├── main.py
+│   │
+│   ├── core/
+│   │   ├── config.py
+│   │   ├── security.py
+│   │   ├── database.py
+│   │   └── exceptions.py
+│   │
+│   ├── modules/
+│   │   ├── auth/
+│   │   ├── users/
+│   │   ├── workspaces/
+│   │   ├── datasets/
+│   │   ├── uploads/
+│   │   ├── processing/
+│   │   ├── analytics/
+│   │   ├── customers/
+│   │   ├── products/
+│   │   ├── forecasting/
+│   │   ├── anomalies/
+│   │   ├── ai_insights/
+│   │   ├── reports/
+│   │   └── administration/
+│   │
+│   ├── workers/
+│   │   ├── processor.py
+│   │   └── tasks.py
+│   │
+│   └── tests/
+│
+├── migrations/
+├── requirements.txt
+└── Dockerfile
+Each module should contain its own routes, schemas, services and data-access logic where appropriate.
+
+5. Database Architecture
+5.1 Multi-Tenant Data Model
+The platform must support multiple users and workspaces.
+A workspace is the primary boundary for business data isolation.
+Core database entities
+Table
+Purpose
+profiles
+User profile information
+workspaces
+Business workspaces
+workspace_members
+Workspace membership
+datasets
+Uploaded dataset metadata
+dataset_versions
+Dataset version history
+processing_jobs
+Background processing records
+dataset_columns
+Detected column metadata
+analytics_runs
+Analytics execution history
+analytics_results
+Computed metrics and results
+dashboards
+Dashboard configurations
+ai_insights
+Generated AI insights
+ml_models
+Model metadata
+reports
+Generated report records
+audit_logs
+Important system activities
+
+5.2 Database Relationship
+erDiagram
+    PROFILES ||--o{ WORKSPACE_MEMBERS : joins
+    WORKSPACES ||--o{ WORKSPACE_MEMBERS : contains
+    WORKSPACES ||--o{ DATASETS : owns
+    DATASETS ||--o{ DATASET_VERSIONS : has
+    DATASETS ||--o{ PROCESSING_JOBS : processes
+    DATASETS ||--o{ ANALYTICS_RUNS : analyzes
+    ANALYTICS_RUNS ||--o{ ANALYTICS_RESULTS : produces
+    DATASETS ||--o{ AI_INSIGHTS : generates
+    WORKSPACES ||--o{ DASHBOARDS : owns
+    WORKSPACES ||--o{ REPORTS : generates
+5.3 Important Database Fields
+profiles
+id
+full_name
+avatar_url
+created_at
+updated_at
+The user ID will be linked to the Supabase Auth identity.
+workspaces
+id
+name
+business_type
+description
+owner_id
+created_at
+updated_at
+workspace_members
+id
+workspace_id
+user_id
+role
+joined_at
+datasets
+id
+workspace_id
+uploaded_by
+dataset_name
+original_filename
+file_format
+file_size
+storage_path
+processing_status
+row_count
+column_count
+created_at
+dataset_versions
+id
+dataset_id
+version_number
+original_storage_path
+processed_storage_path
+processing_metadata
+created_at
+processing_jobs
+id
+dataset_id
+workspace_id
+job_type
+status
+progress
+error_message
+started_at
+completed_at
+dataset_columns
+id
+dataset_id
+column_name
+detected_type
+semantic_type
+nullable
+unique_count
+missing_count
+metadata
+analytics_runs
+id
+dataset_id
+workspace_id
+analysis_type
+status
+configuration
+created_at
+analytics_results
+id
+analytics_run_id
+result_type
+result_data
+created_at
+ai_insights
+id
+workspace_id
+dataset_id
+insight_type
+title
+description
+evidence
+confidence
+created_at
+reports
+id
+workspace_id
+dataset_id
+report_type
+storage_path
+status
+created_at
+All workspace-owned tables must include an appropriate workspace relationship and authorization policy.
+The final SQL schema, indexes, constraints, deletion behavior and RLS policies will be specified in the separate Database Design document.
+
+6. Authentication & Authorization
+6.1 Authentication Flow
+User registers using Supabase Auth.
+Supabase authenticates the user.
+User receives an access token.
+Frontend sends the token to FastAPI.
+FastAPI verifies token authenticity and expiry.
+Backend identifies the user.
+Workspace membership is verified.
+Authorized data is returned.
+6.2 Authorization Roles
+Initial roles:
+Owner
+Admin
+Analyst
+Viewer
+Permissions:
+Action
+Owner
+Admin
+Analyst
+Viewer
+View dashboard
+Yes
+Yes
+Yes
+Yes
+Upload dataset
+Yes
+Yes
+Yes
+No
+Delete dataset
+Yes
+Yes
+No
+No
+Run analytics
+Yes
+Yes
+Yes
+No
+Export reports
+Yes
+Yes
+Yes
+No
+Manage members
+Yes
+Yes
+No
+No
+Delete workspace
+Yes
+No
+No
+No
+
+Permission enforcement must happen on the backend, not only through frontend visibility.
+6.3 Row Level Security
+Supabase RLS will be enabled on all relevant workspace-owned tables.
+Policies must ensure that:
+Users can only access workspaces they belong to.
+Workspace roles determine allowed actions.
+A workspace cannot access another workspace's datasets.
+Private storage objects are protected by workspace membership.
+Service-role credentials never reach the browser.
+
+7. Universal Data Processing Engine
+7.1 Supported Formats
+Format
+Processing Method
+CSV
+Pandas
+XLSX
+OpenPyXL
+XLS
+Compatible spreadsheet reader
+DOCX
+python-docx
+
+Initial release supports structured tables and recognizable business data.
+Scanned PDFs, image-based documents and complex unstructured documents are not part of the initial scope.
+7.2 Processing Pipeline
+flowchart TD
+    A[Upload File] --> B[File Validation]
+    B --> C[Format Detection]
+    C --> D[Data Extraction]
+    D --> E[Dataset Preview]
+    E --> F[Column Detection]
+    F --> G[Data Quality Checks]
+    G --> H[Cleaning Suggestions]
+    H --> I[User Confirmation]
+    I --> J[Normalization]
+    J --> K[Processed Dataset]
+    K --> L[Analytics Ready]
+7.3 Processing Responsibilities
+File validation
+File extension verification.
+Actual file signature verification.
+File size limits.
+Corrupted file detection.
+Unsupported content rejection.
+Safe extraction limits.
+Column detection
+Identify:
+Text columns.
+Numeric columns.
+Date columns.
+Currency-like columns.
+Identifier columns.
+Category columns.
+Quantity columns.
+Data quality checks
+Missing values.
+Duplicate records.
+Invalid dates.
+Invalid numeric values.
+Inconsistent categories.
+Outliers.
+Incorrect formats.
+Data normalization
+Standardize date formats.
+Normalize numeric values.
+Preserve source values.
+Standardize category labels where appropriate.
+Maintain a processing audit trail.
+7.4 Storage Strategy
+Original files must be stored separately from processed files.
+Recommended structure:
+workspace-files/
+    workspace_id/
+        datasets/
+            dataset_id/
+                original/
+                processed/
+                previews/
+                reports/
+Processed analytical datasets should use a columnar format such as Parquet when appropriate.
+Temporary processing files must be cleaned up after jobs complete or fail.
+
+8. Universal Analytics Engine
+8.1 Engine Design
+The analytics engine must be modular and schema-aware.
+It should not assume every dataset has columns named Sales, Revenue, CustomerID or ProductID.
+Instead, the system will:
+Inspect dataset columns.
+Identify possible semantic meanings.
+Map columns to analytical roles.
+Validate required fields.
+Enable compatible analytics.
+Calculate metrics.
+Return results with their supporting data.
+8.2 Analytics Modules
+Sales Analytics
+Possible requirements:
+Sales amount.
+Transaction date.
+Optional order identifier.
+Outputs:
+Total sales.
+Sales trends.
+Average transaction value.
+Period comparisons.
+Customer Analytics
+Possible requirements:
+Customer identifier.
+Transaction date.
+Transaction amount.
+Outputs:
+Unique customers.
+Repeat purchase analysis.
+Customer purchase frequency.
+RFM segmentation when its required fields are available.
+Product Analytics
+Possible requirements:
+Product identifier or name.
+Quantity or sales amount.
+Outputs:
+Top products.
+Low-performing products.
+Product contribution.
+Category comparisons.
+Inventory Analytics
+Possible requirements:
+Product identifier.
+Stock quantity.
+Optional reorder level.
+Outputs:
+Stock levels.
+Low-stock products.
+Inventory distribution.
+Geographic Analytics
+Possible requirements:
+Country, state, city or region.
+A relevant numerical metric.
+Outputs:
+Regional performance.
+Geographic comparisons.
+Location-based trends.
+Restaurant Analytics
+Possible requirements:
+Order or transaction information.
+Menu item or product information.
+Date and sales amount where available.
+Outputs:
+Menu item performance.
+Order trends.
+Revenue analysis.
+Category performance.
+Distribution Analytics
+Possible requirements:
+Order information.
+Delivery or location fields.
+Product and quantity fields where available.
+Outputs:
+Order performance.
+Regional distribution.
+Delivery metrics when relevant dates exist.
+Product movement.
+
+9. AI & Machine Learning Architecture
+9.1 AI Architecture
+AI processing will be separated into two layers:
+Layer A — Deterministic Analytics
+Calculates actual metrics, aggregations, trends and statistical results.
+Layer B — AI Interpretation
+Uses calculated results and relevant metadata to explain business performance and suggest possible actions.
+The LLM must not independently invent numerical business results.
+9.2 AI Insight Pipeline
+flowchart TD
+    A[Processed Dataset] --> B[Analytics Engine]
+    B --> C[Verified Metrics]
+    C --> D[Insight Context Builder]
+    D --> E[LLM Provider]
+    E --> F[Structured Insight Output]
+    F --> G[Evidence Validation]
+    G --> H[Store Insights]
+    H --> I[Dashboard]
+9.3 Machine Learning Modules
+Customer Segmentation
+RFM analysis.
+K-Means clustering.
+Customer group descriptions.
+Segment-level performance.
+Forecasting
+Historical time-series analysis.
+Suitable forecasting model selection.
+Train/test evaluation.
+Prediction intervals where supported.
+Anomaly Detection
+Statistical outlier detection.
+Unusual revenue changes.
+Abnormal transaction patterns.
+Inventory anomalies.
+9.4 ML Requirements
+Every predictive model must:
+Validate input data.
+Check minimum data sufficiency.
+Use suitable training and evaluation methods.
+Report model performance.
+Clearly label predictions as estimates.
+Avoid making unsupported business guarantees.
+
+10. API Architecture
+Base path:
+/api/v1
+10.1 Authentication
+Authentication is handled by Supabase Auth. FastAPI verifies the supplied access token.
+Backend profile endpoints:
+GET /users/me
+PATCH /users/me
+10.2 Workspace APIs
+POST /workspaces
+GET /workspaces
+GET /workspaces/{workspace_id}
+PATCH /workspaces/{workspace_id}
+DELETE /workspaces/{workspace_id}
+10.3 Dataset APIs
+POST /workspaces/{workspace_id}/datasets
+GET /workspaces/{workspace_id}/datasets
+GET /datasets/{dataset_id}
+DELETE /datasets/{dataset_id}
+GET /datasets/{dataset_id}/preview
+GET /datasets/{dataset_id}/columns
+10.4 Processing APIs
+POST /datasets/{dataset_id}/process
+GET /datasets/{dataset_id}/processing-status
+GET /processing-jobs/{job_id}
+POST /processing-jobs/{job_id}/retry
+10.5 Analytics APIs
+GET /datasets/{dataset_id}/available-analytics
+POST /datasets/{dataset_id}/analytics
+GET /datasets/{dataset_id}/analytics
+GET /analytics/{analytics_run_id}
+10.6 AI APIs
+POST /datasets/{dataset_id}/insights
+GET /datasets/{dataset_id}/insights
+GET /insights/{insight_id}
+10.7 Prediction APIs
+POST /datasets/{dataset_id}/forecast
+GET /datasets/{dataset_id}/forecasts
+POST /datasets/{dataset_id}/anomalies
+10.8 Report APIs
+POST /datasets/{dataset_id}/reports
+GET /workspaces/{workspace_id}/reports
+GET /reports/{report_id}
+GET /reports/{report_id}/download
+All endpoints must implement authorization, request validation, consistent error responses and appropriate pagination.
+
+11. Background Processing Architecture
+Large datasets should not be processed synchronously during an HTTP request.
+Recommended approach
+API receives upload request.
+File is stored in private storage.
+Processing job is registered in PostgreSQL.
+Job is submitted to a background worker.
+Worker processes the file.
+Job status is updated.
+Frontend retrieves job progress.
+Analytics becomes available when processing completes.
+A queue abstraction will be used so the initial implementation can use a reliable database-backed queue and later adopt Redis-based workers without redesigning the application.
+Job states:
+queued
+validating
+extracting
+cleaning
+processing
+completed
+failed
+cancelled
+
+12. Report Generation Architecture
+Supported output formats:
+PDF
+Business summary.
+KPIs.
+Charts.
+AI insights.
+Reporting period.
+Excel
+Raw or processed data export.
+Analytical tables.
+KPI summaries.
+Separate worksheets where appropriate.
+CSV
+Processed dataset export.
+Filtered data export.
+Generated reports must be stored privately and accessed through authorized, short-lived download links.
+
+13. Frontend Application Structure
+frontend/
+│
+├── app/
+│   ├── (marketing)/
+│   │   ├── page.tsx
+│   │   ├── features/
+│   │   └── pricing/
+│   │
+│   ├── (auth)/
+│   │   ├── login/
+│   │   ├── register/
+│   │   └── forgot-password/
+│   │
+│   └── dashboard/
+│       ├── overview/
+│       ├── workspaces/
+│       ├── datasets/
+│       ├── upload/
+│       ├── analytics/
+│       ├── insights/
+│       ├── reports/
+│       └── settings/
+│
+├── components/
+├── hooks/
+├── lib/
+├── services/
+├── types/
+└── public/
+The interface should be responsive and support desktop, tablet and mobile layouts.
+
+14. Security Requirements
+Authentication
+Verify all access tokens server-side.
+Enforce token expiry.
+Never trust user IDs supplied without verification.
+File Security
+Validate actual file content.
+Enforce configurable upload limits.
+Reject executable and unsupported files.
+Protect against malicious archive expansion.
+Prevent unsafe spreadsheet formula execution in exports.
+Use private storage buckets.
+API Security
+Authorization on every protected endpoint.
+Rate limiting.
+Request validation.
+Secure CORS configuration.
+Safe error messages.
+Audit logging.
+AI Security
+Treat uploaded content as untrusted data.
+Never execute instructions embedded in uploaded documents.
+Avoid sending unnecessary personally identifiable information to LLM providers.
+Validate structured AI outputs.
+Keep sensitive secrets outside prompts.
+
+15. Performance Requirements
+Initial engineering targets:
+Operation
+Target
+Normal API responses
+Under 500 ms for typical requests
+Dashboard loading
+Under 3 seconds for typical datasets
+Upload feedback
+Immediate acknowledgement
+Background processing
+Asynchronous
+Report generation
+Background processing for larger reports
+
+These are initial engineering targets, not guaranteed performance claims. Actual performance will depend on hosting, file size, dataset complexity and concurrency.
+The platform will use configurable file-size, row-count and processing-time limits.
+
+16. Testing Strategy
+Frontend testing
+Component tests.
+Form validation.
+Dashboard rendering.
+Authentication flow.
+Responsive UI tests.
+Backend testing
+API tests.
+Database integration tests.
+Authentication tests.
+Authorization tests.
+File validation tests.
+Analytics testing
+Known input/output datasets.
+Metric correctness.
+Missing-column scenarios.
+Invalid data scenarios.
+Different business categories.
+Security testing
+Workspace isolation.
+RLS policies.
+Unauthorized API access.
+File access restrictions.
+Token verification.
+End-to-end testing
+A complete user journey must be tested:
+Registration → Workspace → Upload → Processing → Analytics → AI Insights → Report Export.
+
+17. Deployment Architecture
+Initial deployment plan
+Component
+Proposed platform
+Frontend
+Vercel
+Backend API
+Python-compatible hosting
+Database
+Supabase PostgreSQL
+Authentication
+Supabase Auth
+File storage
+Supabase Storage
+Processing worker
+Separate Python worker service
+AI provider
+Configurable external provider
+
+The final hosting provider will be selected after checking current free-tier limits, background-worker support, resource requirements and deployment compatibility.
+Development and production environments must be separated.
+Environment variables must be used for:
+Supabase URL.
+Supabase public/anonymous key.
+Supabase service-role key.
+Database connection.
+AI provider credentials.
+Storage configuration.
+Backend secret configuration.
+
+18. Environment & Development Standards
+Git-based version control.
+Separate frontend and backend applications.
+Environment-specific configuration.
+Database migrations.
+Automated tests.
+Code formatting and linting.
+API documentation through OpenAPI.
+Structured logging.
+Error tracking.
+README and setup instructions.
+No production secrets should be committed to Git.
+
+19. Technical Risks & Mitigation
+Risk
+Mitigation
+Different dataset structures
+Semantic column mapping
+Large file processing
+Background workers
+Poor data quality
+Validation and quality scoring
+Incorrect AI output
+Evidence-grounded generation
+Workspace data leakage
+RLS and backend authorization
+Forecasting inaccuracies
+Model evaluation and confidence reporting
+Free-tier resource limits
+Configurable usage limits
+Provider dependency
+Modular integration adapters
+
+
+20. Definition of Technical Completion
+The technical foundation will be considered ready when:
+Frontend and backend run independently.
+Supabase authentication works.
+Workspace isolation is implemented.
+Database migrations are available.
+Secure file uploads work.
+Processing jobs execute asynchronously.
+CSV, XLSX, XLS and DOCX extraction works.
+Dynamic analytics APIs work.
+AI integration is functional.
+Reports can be generated and downloaded securely.
+Automated tests cover critical workflows.
+Deployment documentation is complete.
+
+21. Next Technical Documents
+After approval of this TRD:
+SYSTEM_ARCHITECTURE.md — Detailed component architecture, request flows and deployment architecture.
+DATABASE_DESIGN.md — Complete ERD, SQL schema, relationships, indexes, constraints and RLS policies.
+API_SPECIFICATION.md — Request/response contracts, validation, errors and authentication.
+APPLICATION_FLOW.md — Detailed screen-by-screen user journeys.
+UI_UX_DESIGN.md — Design system, components, layouts and responsive behavior.
+IMPLEMENTATION_ROADMAP.md — Development phases, milestones and acceptance criteria.
+
+Document Status: TRD v1.0 — Draft Awaiting Approval
+Parent PRD: Approved
+Next Step: System Architecture v1.0
+

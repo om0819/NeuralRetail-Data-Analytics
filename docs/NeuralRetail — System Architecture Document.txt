@@ -1,0 +1,912 @@
+NeuralRetail — System Architecture Document
+Version: 1.0
+Status: Draft — Awaiting Approval
+Parent Documents: PRD v1.0 (Approved), TRD v1.0 (Approved)
+
+1. Architecture Overview
+1.1 Purpose
+This document defines the detailed system architecture of NeuralRetail, including application components, service boundaries, data flows, integrations, processing workflows, infrastructure and security boundaries.
+1.2 Architecture Style
+NeuralRetail will use a Modular Monolith with Asynchronous Processing.
+The main application will be divided into independent business modules. Background processing will run in separate worker processes.
+This approach provides:
+Simpler initial development.
+Clear module boundaries.
+Independent testing.
+Reusable business logic.
+Easier deployment.
+Future migration to microservices if justified by scale.
+1.3 Core Architecture Principles
+Separation of concerns.
+Workspace-level data isolation.
+Single source of truth for business metrics.
+Asynchronous processing for expensive operations.
+Reusable analytics capabilities.
+Secure file handling.
+Provider-independent AI integration.
+Observable processing workflows.
+Versioned datasets and reproducible analytics.
+No fabricated analytics or predictions.
+
+2. Complete System Architecture
+2.1 High-Level Architecture
+flowchart TB
+    USER[Business Users]
+    ADMIN[Platform Admin]
+
+    subgraph FRONTEND["Presentation Layer"]
+        WEB[Next.js Application]
+        UI[Dashboard and Analytics UI]
+        UPLOAD[Upload Interface]
+    end
+
+    subgraph AUTH["Identity Layer"]
+        SUPAUTH[Supabase Auth]
+    end
+
+    subgraph BACKEND["Application Layer - FastAPI"]
+        API[API Gateway / Router]
+        USERMOD[User and Workspace Module]
+        DATASET[Dataset Management]
+        ANALYTICS[Analytics Module]
+        INSIGHTS[AI Insights Module]
+        REPORTS[Report Module]
+    end
+
+    subgraph PROCESSING["Asynchronous Processing Layer"]
+        QUEUE[Job Queue Adapter]
+        WORKER[Python Worker]
+        EXTRACT[File Extraction]
+        CLEAN[Data Quality and Cleaning]
+        NORMAL[Dataset Normalization]
+    end
+
+    subgraph INTELLIGENCE["Intelligence Layer"]
+        ENGINE[Universal Analytics Engine]
+        ML[Machine Learning Engine]
+        LLM[LLM Provider Adapter]
+        VALIDATE[Evidence Validation]
+    end
+
+    subgraph DATA["Data Layer"]
+        DB[(Supabase PostgreSQL)]
+        STORAGE[(Supabase Storage)]
+        PARQUET[(Processed Parquet Files)]
+    end
+
+    USER --> WEB
+    ADMIN --> WEB
+    WEB --> UI
+    WEB --> UPLOAD
+
+    WEB --> SUPAUTH
+    WEB --> API
+
+    API --> USERMOD
+    API --> DATASET
+    API --> ANALYTICS
+    API --> INSIGHTS
+    API --> REPORTS
+
+    USERMOD --> DB
+    DATASET --> DB
+    DATASET --> STORAGE
+
+    DATASET --> QUEUE
+    QUEUE --> WORKER
+
+    WORKER --> EXTRACT
+    EXTRACT --> CLEAN
+    CLEAN --> NORMAL
+    NORMAL --> PARQUET
+
+    PARQUET --> ENGINE
+    ENGINE --> ML
+    ENGINE --> LLM
+    LLM --> VALIDATE
+
+    ENGINE --> DB
+    ML --> DB
+    VALIDATE --> DB
+
+    REPORTS --> STORAGE
+    API --> DB
+2.2 Architecture Layers
+Layer
+Responsibility
+Presentation
+User interaction and visualization
+Identity
+Authentication and identity verification
+Application
+Business logic and API orchestration
+Processing
+File extraction, validation and cleaning
+Intelligence
+Analytics, AI and ML
+Data
+Metadata, storage and processed datasets
+Reporting
+Export and document generation
+
+
+3. Frontend Architecture
+3.1 Application Structure
+The frontend will be developed using Next.js and TypeScript.
+frontend/
+│
+├── app/
+│   ├── (marketing)/
+│   │   ├── page.tsx
+│   │   ├── features/
+│   │   └── pricing/
+│   │
+│   ├── (auth)/
+│   │   ├── login/
+│   │   ├── register/
+│   │   └── forgot-password/
+│   │
+│   └── dashboard/
+│       ├── overview/
+│       ├── workspaces/
+│       ├── datasets/
+│       ├── upload/
+│       ├── data-quality/
+│       ├── analytics/
+│       ├── customers/
+│       ├── products/
+│       ├── forecasting/
+│       ├── insights/
+│       ├── reports/
+│       └── settings/
+│
+├── components/
+│   ├── ui/
+│   ├── layout/
+│   ├── charts/
+│   ├── dashboard/
+│   ├── datasets/
+│   └── analytics/
+│
+├── services/
+├── hooks/
+├── lib/
+├── types/
+└── public/
+3.2 Frontend Responsibilities
+Render public marketing pages.
+Manage authenticated application navigation.
+Display workspace information.
+Handle file selection and uploads.
+Display upload and processing progress.
+Present data previews and quality reports.
+Render analytics dashboards.
+Display AI insights and predictions.
+Trigger report generation.
+Handle user preferences.
+3.3 Frontend State Management
+Recommended division:
+TanStack Query: Server data and API caching.
+React state: Local component state.
+React Hook Form: Form handling.
+Zod: Client-side validation.
+Frontend calculations must not replace authoritative backend analytics.
+3.4 Dashboard Data Flow
+flowchart LR
+    PAGE[Dashboard Page]
+    QUERY[TanStack Query]
+    API[FastAPI API]
+    DB[(PostgreSQL)]
+    RESULT[Dashboard Components]
+    CHART[Charts and KPI Cards]
+
+    PAGE --> QUERY
+    QUERY --> API
+    API --> DB
+    DB --> API
+    API --> RESULT
+    RESULT --> CHART
+
+4. Backend Architecture
+4.1 Backend Structure
+backend/
+│
+├── app/
+│   ├── main.py
+│   │
+│   ├── core/
+│   │   ├── config.py
+│   │   ├── database.py
+│   │   ├── security.py
+│   │   ├── logging.py
+│   │   └── exceptions.py
+│   │
+│   ├── modules/
+│   │   ├── users/
+│   │   ├── workspaces/
+│   │   ├── members/
+│   │   ├── datasets/
+│   │   ├── uploads/
+│   │   ├── processing/
+│   │   ├── data_quality/
+│   │   ├── analytics/
+│   │   ├── customers/
+│   │   ├── products/
+│   │   ├── forecasting/
+│   │   ├── anomalies/
+│   │   ├── ai_insights/
+│   │   ├── reports/
+│   │   └── administration/
+│   │
+│   ├── integrations/
+│   │   ├── supabase/
+│   │   ├── storage/
+│   │   └── ai_providers/
+│   │
+│   ├── workers/
+│   │   ├── processor.py
+│   │   ├── queue.py
+│   │   └── tasks/
+│   │
+│   ├── shared/
+│   │   ├── schemas/
+│   │   ├── utilities/
+│   │   └── constants/
+│   │
+│   └── tests/
+│
+├── migrations/
+├── requirements.txt
+└── Dockerfile
+4.2 Backend Module Responsibilities
+Module
+Responsibility
+Users
+User profile operations
+Workspaces
+Workspace creation and management
+Members
+Membership and permissions
+Datasets
+Dataset metadata and versions
+Uploads
+Secure file upload orchestration
+Processing
+Processing job lifecycle
+Data Quality
+Validation and quality checks
+Analytics
+Metric calculation and orchestration
+Customers
+Customer intelligence
+Products
+Product and inventory analysis
+Forecasting
+Predictive models
+Anomalies
+Outlier and anomaly detection
+AI Insights
+AI-generated explanations
+Reports
+PDF, Excel and CSV exports
+Administration
+Platform administration
+
+4.3 Module Communication
+Modules will communicate through well-defined service interfaces.
+Example:
+Dataset Module
+      |
+      v
+Processing Service
+      |
+      v
+Analytics Service
+      |
+      v
+Insight Service
+      |
+      v
+Report Service
+Business logic must not be duplicated across API route handlers.
+
+5. Authentication Architecture
+5.1 Authentication Flow
+sequenceDiagram
+    participant U as User
+    participant F as Frontend
+    participant S as Supabase Auth
+    participant A as FastAPI
+
+    U->>F: Submit login credentials
+    F->>S: Authenticate
+    S-->>F: Access token
+    F->>A: API request with token
+    A->>A: Verify token
+    A->>A: Resolve user identity
+    A->>A: Verify workspace permission
+    A-->>F: Authorized response
+5.2 Security Boundaries
+Supabase Auth manages identity.
+FastAPI verifies the access token.
+Backend authorization determines user permissions.
+PostgreSQL RLS provides database-level protection.
+Service-role credentials remain server-side only.
+A user's workspace membership must be checked before workspace-owned resources are accessed.
+
+6. Multi-Tenant Architecture
+6.1 Tenant Model
+NeuralRetail will use a shared database and shared application infrastructure with logical workspace isolation.
+flowchart TB
+    USER1[User A]
+    USER2[User B]
+    USER3[User C]
+
+    subgraph APP["NeuralRetail Platform"]
+        API[Shared FastAPI Backend]
+    end
+
+    subgraph TENANTS["Isolated Workspace Data"]
+        W1[Workspace A]
+        W2[Workspace B]
+        W3[Workspace C]
+    end
+
+    USER1 --> API
+    USER2 --> API
+    USER3 --> API
+
+    API --> W1
+    API --> W2
+    API --> W3
+6.2 Isolation Requirements
+Every workspace-owned record must be associated with a workspace ID.
+For each request:
+Verify user identity.
+Resolve requested workspace.
+Verify workspace membership.
+Verify role permissions.
+Apply workspace-scoped database access.
+Return only authorized records.
+6.3 Storage Isolation
+Storage paths will follow this pattern:
+workspace-files/
+    {workspace_id}/
+        datasets/
+            {dataset_id}/
+                original/
+                processed/
+                previews/
+        reports/
+            {report_id}/
+Object access must be authorized through storage policies or short-lived signed URLs.
+Object paths alone must never be treated as proof of authorization.
+
+7. File Upload Architecture
+7.1 Upload Flow
+The recommended initial implementation uses a private storage bucket and backend-controlled upload authorization.
+sequenceDiagram
+    participant U as User
+    participant F as Frontend
+    participant A as FastAPI
+    participant S as Supabase Storage
+    participant D as PostgreSQL
+
+    U->>F: Select file
+    F->>A: Request upload authorization
+    A->>A: Verify workspace permissions
+    A-->>F: Upload authorization
+    F->>S: Upload file
+    S-->>F: Upload confirmation
+    F->>A: Confirm uploaded file
+    A->>D: Create dataset metadata
+    A-->>F: Dataset created
+Upload authorization must be restricted to the appropriate workspace and object path.
+7.2 Supported Formats
+CSV
+XLSX
+XLS
+DOCX
+7.3 Upload Validation
+Validation will include:
+Extension checks.
+MIME-type checks.
+File signature checks.
+File size checks.
+Corruption checks.
+Safe parsing.
+Content extraction limits.
+Files must be treated as untrusted input.
+
+8. Data Processing Architecture
+8.1 Processing Pipeline
+flowchart TD
+    A[Uploaded File] --> B[File Validation]
+    B --> C[Extraction]
+    C --> D[Schema Detection]
+    D --> E[Data Profiling]
+    E --> F[Quality Analysis]
+    F --> G[Cleaning Suggestions]
+    G --> H[User Approval]
+    H --> I[Normalization]
+    I --> J[Parquet Generation]
+    J --> K[Processing Complete]
+8.2 Processing Responsibilities
+Extraction Engine
+CSV parsing.
+Excel sheet extraction.
+Word table extraction.
+Structured business data extraction.
+Schema Detection Engine
+Column names.
+Data types.
+Semantic roles.
+Candidate business entities.
+Data Quality Engine
+Missing values.
+Duplicate records.
+Invalid values.
+Outlier detection.
+Inconsistent categories.
+Normalization Engine
+Standardized dates.
+Numeric types.
+Currency representation.
+Normalized categories.
+Preserved source data.
+8.3 Processed Data Storage
+Parquet files will be used for efficient analytical storage where suitable.
+DuckDB will query these processed files without requiring all analytical rows to be copied into PostgreSQL.
+PostgreSQL will store dataset metadata, analytical configurations and application-level results.
+
+9. Background Job Architecture
+9.1 Why Background Processing?
+Large files, machine learning models and report generation can take longer than a normal HTTP request.
+These operations must be performed asynchronously.
+9.2 Job Architecture
+flowchart TB
+    API[FastAPI]
+    QUEUE[Queue Adapter]
+    WORKER[Python Worker]
+    DB[(Job Metadata)]
+    STORAGE[(File Storage)]
+
+    API --> QUEUE
+    QUEUE --> WORKER
+    WORKER --> DB
+    WORKER --> STORAGE
+    DB --> API
+9.3 Job Lifecycle
+QUEUED
+   |
+   v
+VALIDATING
+   |
+   v
+EXTRACTING
+   |
+   v
+CLEANING
+   |
+   v
+PROCESSING
+   |
+   v
+COMPLETED
+Failure states:
+FAILED
+CANCELLED
+9.4 Reliability Requirements
+Persist job state.
+Track processing progress.
+Use retry policies for recoverable errors.
+Prevent duplicate execution where possible.
+Make processing operations idempotent.
+Record error details.
+Clean up temporary files.
+Support job cancellation where practical.
+The queue implementation will be replaceable. Initial infrastructure selection will be finalized during implementation after confirming hosting support and operational limits.
+
+10. Universal Analytics Architecture
+10.1 Analytics Engine Design
+The Universal Analytics Engine will use a metadata-driven architecture.
+It will not contain a single fixed dashboard for every industry.
+Instead, the system will discover the available fields and enable appropriate analytical capabilities.
+10.2 Analytics Execution Flow
+flowchart TD
+    A[Processed Dataset]
+    B[Column Metadata]
+    C[Semantic Mapping]
+    D[Capability Detection]
+    E[Required Field Validation]
+    F[Analytics Execution]
+    G[Verified Results]
+    H[Dashboard Response]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G --> H
+10.3 Analytics Module Registry
+Each analytics module will declare:
+Module identifier.
+Supported business categories.
+Required fields.
+Optional fields.
+Metric definitions.
+Calculation method.
+Output schema.
+Validation requirements.
+Example:
+ANALYTICS_MODULE = {
+    "id": "sales_overview",
+    "required_fields": ["transaction_amount"],
+    "optional_fields": ["transaction_date"],
+    "capabilities": [
+        "total_sales",
+        "average_transaction_value",
+        "sales_trend"
+    ]
+}
+This is an illustrative configuration. Actual field mappings and calculation rules will be finalized in the analytics specification.
+10.4 Capability-Based Dashboard
+The dashboard will display only those analytical modules that the uploaded data supports.
+If the dataset lacks customer identifiers, customer segmentation will not be available.
+If the dataset lacks stock information, inventory KPIs will not be displayed.
+
+11. AI Intelligence Architecture
+11.1 Two-Layer Intelligence
+Layer 1: Verified Analytics
+Responsible for:
+Metric calculations.
+Aggregations.
+Trend detection.
+Statistical analysis.
+Model inputs.
+Layer 2: AI Interpretation
+Responsible for:
+Natural-language explanations.
+Business summaries.
+Recommendations.
+Insight prioritization.
+Conversational analytics in a future release.
+11.2 AI Workflow
+flowchart TD
+    A[Verified Analytics Results]
+    B[Insight Context Builder]
+    C[Data Minimization]
+    D[LLM Provider Adapter]
+    E[Structured AI Output]
+    F[Evidence Validation]
+    G[Stored Insights]
+    H[Dashboard]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G --> H
+11.3 AI Guardrails
+No fabricated business metrics.
+No unsupported conclusions.
+No unrestricted access to other workspaces.
+No execution of instructions embedded in uploaded files.
+Structured output validation.
+Evidence linked to computed analytics.
+Predictions clearly labeled as estimates.
+
+12. Machine Learning Architecture
+12.1 Model Components
+Model capability
+Technology
+Customer segmentation
+Scikit-learn
+Clustering
+K-Means
+Predictive modeling
+Scikit-learn / XGBoost
+Model explanation
+SHAP
+Forecasting
+Statistical and time-series models
+Anomaly detection
+Statistical methods and ML
+
+12.2 Model Execution
+flowchart TD
+    A[Dataset]
+    B[Feature Engineering]
+    C[Data Sufficiency Check]
+    D[Model Selection]
+    E[Training]
+    F[Evaluation]
+    G[Prediction]
+    H[Explanation]
+    I[Results]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+    G --> H
+    H --> I
+A model must not be used if the dataset does not satisfy its minimum requirements.
+
+13. Reporting Architecture
+13.1 Report Workflow
+flowchart LR
+    A[User Request]
+    B[Report API]
+    C[Authorization]
+    D[Analytics Results]
+    E[Report Builder]
+    F[Private Storage]
+    G[Secure Download]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> G
+13.2 Supported Outputs
+PDF.
+XLSX.
+CSV.
+Reports must be generated using authorized analytics results and stored under the appropriate workspace.
+
+14. API Communication Architecture
+14.1 Request Flow
+sequenceDiagram
+    participant F as Frontend
+    participant A as FastAPI
+    participant S as Security Layer
+    participant M as Business Module
+    participant D as Database
+
+    F->>A: HTTP request
+    A->>S: Verify identity and access
+    S-->>A: Authorized identity
+    A->>M: Execute operation
+    M->>D: Read/write authorized records
+    D-->>M: Database result
+    M-->>A: Service result
+    A-->>F: JSON response
+14.2 API Standards
+Base URL version: /api/v1.
+JSON request and response formats.
+Consistent error response structure.
+Pagination for list endpoints.
+Request validation.
+Authentication for protected routes.
+Workspace-level authorization.
+OpenAPI documentation.
+Long-running operations must return a job identifier instead of keeping the request open until processing finishes.
+
+15. Data Flow by User Journey
+15.1 First-Time User
+Landing Page
+    |
+Registration
+    |
+Email Verification
+    |
+Login
+    |
+Workspace Creation
+    |
+Business Category Selection
+    |
+Dashboard
+15.2 Dataset Analytics
+Dashboard
+    |
+Upload Dataset
+    |
+File Validation
+    |
+Data Preview
+    |
+Data Quality Review
+    |
+Processing
+    |
+Analytics Execution
+    |
+Dashboard Generation
+    |
+AI Insights
+    |
+Report Export
+15.3 Returning User
+Login
+    |
+Workspace Selection
+    |
+Existing Dataset
+    |
+Existing Analytics Results
+    |
+Updated Dashboard
+Recalculation should occur when the dataset version or relevant analytics configuration changes.
+
+16. Deployment Architecture
+16.1 Initial Infrastructure
+flowchart TB
+    USER[Users]
+    VERCEL[Vercel - Next.js]
+    API[FastAPI Hosting]
+    WORKER[Python Worker Hosting]
+    SUPA[Supabase]
+
+    USER --> VERCEL
+    VERCEL --> API
+    API --> SUPA
+    API --> WORKER
+    WORKER --> SUPA
+16.2 Environments
+Development
+Local frontend.
+Local backend.
+Development Supabase project.
+Test datasets.
+Development AI configuration.
+Production
+Deployed frontend.
+Deployed API.
+Production worker.
+Production Supabase project.
+Production secrets.
+Monitoring and logs.
+Development and production databases must never be mixed.
+
+17. Security Architecture
+17.1 Security Boundaries
+Browser is an untrusted environment.
+Backend is the authorization enforcement layer.
+Supabase RLS protects database records.
+Storage policies protect uploaded files.
+Worker processes only authorized job resources.
+AI providers receive only the necessary analytical context.
+17.2 Important Controls
+JWT verification.
+Workspace membership verification.
+Role-based permissions.
+Database RLS.
+Private storage.
+Signed download URLs.
+File content validation.
+Rate limiting.
+Audit logging.
+Secret management.
+Secure CORS configuration.
+
+18. Error Handling & Observability
+18.1 Error Categories
+Authentication errors.
+Authorization errors.
+Upload errors.
+File extraction errors.
+Data validation errors.
+Processing failures.
+Analytics failures.
+AI provider failures.
+Report generation failures.
+18.2 Monitoring
+The application should monitor:
+API response time.
+Processing duration.
+Failed processing jobs.
+Worker health.
+Storage usage.
+Database performance.
+AI provider failures.
+Report generation failures.
+18.3 Logging
+Logs should include:
+Request ID.
+Job ID.
+Workspace ID where appropriate.
+Module name.
+Error category.
+Timestamp.
+Logs must not contain passwords, authentication tokens or unnecessary sensitive business data.
+
+19. Scalability Strategy
+Phase 1 — Initial MVP
+Modular monolith.
+One API service.
+Separate processing worker.
+Supabase PostgreSQL.
+Private object storage.
+DuckDB-based analytics.
+Phase 2 — Growing Usage
+Additional processing workers.
+Better job scheduling.
+Caching.
+Database optimization.
+Improved analytics query performance.
+Phase 3 — Advanced Scale
+Independently scalable analytics workers.
+Dedicated ML execution infrastructure.
+Specialized data-processing services.
+Advanced tenant-level resource management.
+Microservices only where operationally justified.
+
+20. Architecture Decision Records
+Decision
+Selected approach
+Reason
+Application architecture
+Modular monolith
+Simpler initial development
+Frontend
+Next.js + TypeScript
+Modern React application
+Backend
+FastAPI
+Python analytics integration
+Database
+Supabase PostgreSQL
+Relational multi-tenant data
+Authentication
+Supabase Auth
+Managed identity
+Storage
+Supabase Storage
+Private object storage
+Analytics
+Pandas + DuckDB
+Flexible data analysis
+Processed format
+Parquet
+Efficient analytical storage
+ML
+Scikit-learn + XGBoost
+Reusable ML capabilities
+Charts
+Recharts
+Interactive dashboards
+Processing
+Background workers
+Non-blocking operations
+AI
+Provider abstraction
+Replaceable LLM integration
+
+
+21. Architecture Completion Criteria
+The architecture is considered complete when:
+All major system components are defined.
+Frontend/backend boundaries are documented.
+Authentication flow is defined.
+Multi-tenant isolation is documented.
+File upload and processing flows are documented.
+Analytics architecture is defined.
+AI/ML architecture is defined.
+Reporting flow is documented.
+Deployment environments are identified.
+Security boundaries are defined.
+Scalability strategy is documented.
+Architecture decisions are recorded.
+
+22. Next Documents
+After approval:
+DATABASE_DESIGN.md — Complete ERD, PostgreSQL schema, indexes, constraints, relationships and RLS policies.
+API_SPECIFICATION.md — Complete endpoint contracts, request/response schemas and error codes.
+APPLICATION_FLOW.md — Screen-by-screen product workflows.
+UI_UX_DESIGN.md — Visual system, components and interaction patterns.
+IMPLEMENTATION_ROADMAP.md — Development milestones and execution sequence.
+
+Document Status: System Architecture v1.0 — Awaiting Approval
+PRD: Approved
+TRD: Approved
+Next Step: Database Design v1.0
+

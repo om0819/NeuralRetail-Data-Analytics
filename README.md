@@ -1,316 +1,48 @@
-# 🛍️ NeuralRetail Data Analytics Project
+# NeuralRetail
 
-![Python](https://img.shields.io/badge/Python-Data%20Analytics-blue)
-![SQL](https://img.shields.io/badge/SQL-Database-orange)
-![Tableau](https://img.shields.io/badge/Tableau-Visualization-red)
-![Machine Learning](https://img.shields.io/badge/Machine%20Learning-KMeans-green)
+Local Phase 0 preview. All figures come from synthetic Northstar orders. The sample endpoint is public when enabled. Keep it on a development computer. No user uploads, accounts or live store data are supported.
 
-## 📌 Project Overview
+## Run with Docker
 
-NeuralRetail is an end-to-end Data Analytics project focused on understanding customer purchasing behavior, identifying valuable customer segments, and generating actionable business insights from retail transaction data.
+From this directory run `docker compose up --build`. On a Linux Cloud computer that intercepts HTTPS, use `docker compose -f docker-compose.yml -f infrastructure/cloud-ca.yml up --build` to mount the host certificate bundle during dependency installation. Both services bind to localhost. Stop with `docker compose down`.
 
-Using Python, SQL, Machine Learning, and Tableau, this project transforms raw retail data into interactive dashboards and strategic recommendations that can help businesses improve customer retention, marketing effectiveness, and revenue growth.
+## Run directly
 
----
+Use Node 24 and Python 3.12. In the first terminal run
 
-## 🎯 Business Problem
-
-Retail businesses generate large amounts of transaction data but often struggle to answer critical questions:
-
-* Who are the most valuable customers?
-* Which customers are likely to churn?
-* What purchasing patterns drive revenue?
-* How can marketing campaigns be targeted more effectively?
-* What are the expected future sales trends?
-
-This project solves these challenges using Customer Segmentation, RFM Analysis, Clustering, and Sales Forecasting techniques.
-
----
-
-## 📂 Dataset Information
-
-The dataset contains retail transaction records including:
-
-* Customer IDs
-* Invoice Numbers
-* Product Descriptions
-* Purchase Dates
-* Quantities
-* Unit Prices
-* Revenue Information
-
-### Dataset Features
-
-| Feature     | Description                |
-| ----------- | -------------------------- |
-| CustomerID  | Unique customer identifier |
-| InvoiceNo   | Transaction invoice number |
-| StockCode   | Product code               |
-| Description | Product description        |
-| Quantity    | Number of units purchased  |
-| InvoiceDate | Purchase date and time     |
-| UnitPrice   | Product price              |
-| Country     | Customer country           |
-
----
-
-## 🛠️ Technology Stack
-
-### Programming
-
-* Python
-* SQL
-
-### Data Analysis
-
-* Pandas
-* NumPy
-
-### Data Visualization
-
-* Tableau
-* Matplotlib
-
-### Machine Learning
-
-* Scikit-Learn
-* K-Means Clustering
-
-### Development Environment
-
-* Jupyter Notebook
-* VS Code
-* Git & GitHub
-
----
-
-## 🔍 Project Workflow
-
-### 1. Data Collection
-
-Imported and explored retail transaction datasets.
-
-### 2. Data Cleaning
-
-Performed:
-
-* Missing value treatment
-* Duplicate removal
-* Data type corrections
-* Outlier handling
-
-### 3. Exploratory Data Analysis (EDA)
-
-Analyzed:
-
-* Revenue trends
-* Customer purchasing behavior
-* Top-selling products
-* Customer activity patterns
-
-### 4. RFM Analysis
-
-Calculated:
-
-* Recency
-* Frequency
-* Monetary Value
-
-to evaluate customer value and engagement.
-
-### 5. Customer Segmentation
-
-Grouped customers into segments such as:
-
-* High Value Customers
-* Loyal Customers
-* Potential Loyalists
-* At-Risk Customers
-* Lost Customers
-
-### 6. K-Means Clustering
-
-Applied Machine Learning techniques to identify meaningful customer clusters.
-
-### 7. Sales Forecasting
-
-Forecasted future revenue trends using historical sales data.
-
-### 8. Dashboard Development
-
-Created interactive Tableau dashboards for business decision-making.
-
----
-
-## 📊 Key Analytics Performed
-
-### Customer Segmentation
-
-Identified customer groups based on purchasing behavior and transaction history.
-
-### RFM Analysis
-
-Evaluated customer engagement using:
-
-* Recency
-* Frequency
-* Monetary Value
-
-### Cluster Analysis
-
-Used K-Means Clustering to discover customer patterns and hidden segments.
-
-### Sales Forecasting
-
-Predicted future sales performance to support business planning.
-
----
-
-## 📈 Dashboard Screenshots
-
-### Customer Dashboard
-
-![Customer Dashboard](screenshots/customer_dashboard..png.png)
-
----
-
-### Sales Analytics Dashboard
-
-![Sales Dashboard](screenshots/NeurailRetail.png)
-
----
-
-### Customer Cluster Distribution
-
-![Cluster Distribution](screenshots/cluster_distribution.png)
-
----
-
-### Sales Forecast Dashboard
-
-![Forecast Dashboard](screenshots/forecast_dashboard.png)
-
----
-
-## 💡 Key Insights
-
-### Customer Behavior
-
-* Identified high-value customers contributing a significant portion of total revenue.
-* Detected inactive customer groups requiring re-engagement strategies.
-
-### Revenue Analysis
-
-* Discovered purchasing trends across different customer segments.
-* Identified top-performing products and revenue drivers.
-
-### Business Recommendations
-
-* Focus retention campaigns on high-value customers.
-* Target at-risk customers with personalized offers.
-* Optimize inventory using sales forecasting insights.
-
----
-
-## 📁 Project Structure
-
-```text
-NeuralRetail_Project_Final
-│
-├── dashboard/
-│   ├── Customer Dashboard.twb
-│   ├── Future Sales Forecast.twb
-│   └── NeuralRetail Dashboard.twb
-│
-├── data/
-│
-├── datasets/
-│
-├── notebooks/
-│   ├── NeuralRetail_Project1.ipynb
-│   └── NEURALRETAIL_PROJECT2.ipynb
-│
-├── reports/
-│   └── NeuralRetail_Report.pdf
-│
-├── screenshots/
-│
-└── README.md
+```sh
+cd backend
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements/dev.txt
+ENABLE_SAMPLE=1 uvicorn app.main:app --port 8100
 ```
 
----
+In a second terminal run
 
-## 🚀 How To Run
-
-### Clone Repository
-
-```bash
-git clone https://github.com/om0819/NeuralRetail-Data-Analytics.git
+```sh
+cd frontend
+npm ci
+API_ORIGIN=http://127.0.0.1:8100 npm run dev
 ```
 
-### Navigate to Project
+Open http://localhost:3000 and http://localhost:8100/docs. The Next.js rewrite forwards only the sample endpoint to the backend. Set API_ORIGIN before building if the API runs elsewhere. The API reads environment variables directly. /health checks liveness and /ready checks whether the sample endpoint is enabled.
 
-```bash
-cd NeuralRetail-Data-Analytics
-```
+## Check the numbers
 
-### Install Dependencies
+Choose a period and a sales channel, select a metric and toggle the trend table. Export downloads both periods. Each CSV row represents one order. Sum Revenue (USD) for each period, count distinct customer IDs and divide the period sum by its order count for average order value. Dollar calculations use integer cents. The chart compares equal-length periods ending June 30, 2026 and immediately before the selected period. This fixed retail fixture lives in backend/app/sample.py and defines no platform schema.
 
-```bash
-pip install pandas numpy matplotlib seaborn scikit-learn jupyter
-```
+## Verify
 
-### Launch Notebook
+- In backend with the environment active, run `python -m pytest -q`.
+- In frontend run `npm run lint && npm run typecheck && API_ORIGIN=http://127.0.0.1:8100 npm run build && npm audit --omit=dev`.
+- With both services running, use `python scripts/browser_check.py 3000` from the root in a test environment with Python Playwright and Chromium at /usr/bin/chromium.
+- Run `docker compose config -q`. The CI workflow is in .github/workflows/ci.yml.
 
-```bash
-jupyter notebook
-```
+## Development boundaries
 
-Open:
+Use short feature branches and reviewed pull requests into main. The original documents are copied in docs. Their approval headers predate the user's confirmation. The detailed layout uses frontend/src/app. No remote has been configured.
 
-* NeuralRetail_Project1.ipynb
-* NEURALRETAIL_PROJECT2.ipynb
+The approved system-ui exception covers local previews only. Alurane and Srikonita Script assets and web rights still need verification. The local design uses UI UX Pro Max comparative chart guidance with the project palette. Cool Gray replaces low-contrast metadata on dark cards. Purple and teal distinguish series in the sample visualizations.
 
----
-
-## 📄 Project Report
-
-Detailed project findings and business recommendations are available in:
-
-```text
-reports/NeuralRetail_Report.pdf
-```
-
----
-
-## 🎓 Skills Demonstrated
-
-* Data Cleaning
-* Data Analysis
-* Exploratory Data Analysis (EDA)
-* Data Visualization
-* Machine Learning
-* Customer Segmentation
-* Business Intelligence
-* Tableau Dashboarding
-* SQL Querying
-* Forecasting
-
----
-
-## 👨‍💻 Author
-
-### Om Pandey
-
-B.Tech Computer Science & Engineering
-
-Data Analytics | Machine Learning | Business Intelligence
-
-### Connect With Me
-
-* GitHub: https://github.com/om0819
-* LinkedIn: Add Your LinkedIn Profile
-
----
-
-## ⭐ If you found this project useful, consider giving it a star!
+A real deployment requires a separate Supabase development project, Auth, tenant membership, RLS and isolation tests. Alembic expects DATABASE_URL using the postgresql+psycopg driver. No schema or migrations have been applied. Keep all secrets outside source control and client bundles.
