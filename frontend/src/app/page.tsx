@@ -1,12 +1,9 @@
-"use client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
-import Dashboard from "@/features/dashboard/dashboard";
+import { redirect } from "next/navigation";
+export const dynamic = "force-dynamic";
 export default function Home() {
-  const [client] = useState(() => new QueryClient());
-  return (
-    <QueryClientProvider client={client}>
-      <Dashboard />
-    </QueryClientProvider>
+  redirect(
+    process.env.ENABLE_SAMPLE === "1" && !process.env.SUPABASE_AUTH_URL
+      ? "/sample"
+      : "/dashboard",
   );
 }

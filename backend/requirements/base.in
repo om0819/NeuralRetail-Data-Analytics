@@ -4,3 +4,4 @@ sqlalchemy
 alembic
 uvicorn
 psycopg[binary]
+httpx

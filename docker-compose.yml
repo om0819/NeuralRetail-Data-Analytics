@@ -2,7 +2,10 @@ services:
   api:
     build: ./backend
     environment:
-      ENABLE_SAMPLE: "1"
+      ENABLE_SAMPLE: ${ENABLE_SAMPLE:-0}
+      SUPABASE_AUTH_URL: ${SUPABASE_AUTH_URL:-}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      DATABASE_URL: ${DATABASE_URL:-}
     ports: ["127.0.0.1:8100:8000"]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
@@ -10,6 +13,12 @@ services:
       retries: 10
   frontend:
     build: ./frontend
+    environment:
+      LOCAL_HTTP: "1"
+      ENABLE_SAMPLE: ${ENABLE_SAMPLE:-0}
+      API_ORIGIN: http://api:8000
+      SUPABASE_AUTH_URL: ${SUPABASE_AUTH_URL:-}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
     depends_on:
       api:
         condition: service_healthy
